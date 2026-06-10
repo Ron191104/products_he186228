@@ -4,12 +4,41 @@ import '../dao/product_dao.dart';
 import '../model/product.dart';
 import 'product_detail_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
-  HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
 
-  final List<Product> products =
-  ProductDAO.getAllProduct();
+class _HomePageState extends State<HomePage> {
+
+  final List<Product> allProducts = ProductDAO.getAllProduct();
+
+  List<Product> filteredProducts = [];
+
+  int selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    filteredProducts = allProducts;
+  }
+
+  void searchProduct(String keyword) {
+
+    setState(() {
+
+      filteredProducts = allProducts.where((product) {
+
+        return product.name
+            .toLowerCase()
+            .contains(keyword.toLowerCase());
+
+      }).toList();
+
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,12 +52,8 @@ class HomePage extends StatelessWidget {
         backgroundColor: Colors.blue,
 
         title: const Text(
-
           "Products",
-
-          style: TextStyle(
-            color: Colors.white,
-          ),
+          style: TextStyle(color: Colors.white),
         ),
 
         centerTitle: true,
@@ -45,12 +70,13 @@ class HomePage extends StatelessWidget {
 
             child: TextField(
 
+              onChanged: searchProduct,
+
               decoration: InputDecoration(
 
                 hintText: "Search",
 
-                prefixIcon:
-                const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
 
                 filled: true,
 
@@ -58,8 +84,7 @@ class HomePage extends StatelessWidget {
 
                 border: OutlineInputBorder(
 
-                  borderRadius:
-                  BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(20),
                 ),
               ),
             ),
@@ -74,19 +99,15 @@ class HomePage extends StatelessWidget {
 
                 return GridView.builder(
 
-                  padding:
-                  const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(10),
 
-                  itemCount: products.length,
+                  itemCount: filteredProducts.length,
 
                   gridDelegate:
                   SliverGridDelegateWithFixedCrossAxisCount(
 
-                    // Dọc = 1 cột
-                    // Ngang = 2 cột
                     crossAxisCount:
-                    orientation ==
-                        Orientation.portrait
+                    orientation == Orientation.portrait
                         ? 1
                         : 2,
 
@@ -94,32 +115,37 @@ class HomePage extends StatelessWidget {
                     mainAxisSpacing: 10,
 
                     childAspectRatio:
-                    orientation ==
-                        Orientation.portrait
-                        ? 2.2
-                        : 1.8,
+                    orientation == Orientation.portrait
+                        ? 2.8
+                        : 2.0,
                   ),
 
                   itemBuilder: (context, index) {
 
-                    Product p = products[index];
+                    Product p = filteredProducts[index];
 
-                    return GestureDetector(
+                    return InkWell(
 
-                      onTap: () {
+                      onTap: () async {
 
-                        Navigator.push(
+                        setState(() {
+                          selectedIndex = 1;
+                        });
+
+                        await Navigator.push(
 
                           context,
 
                           MaterialPageRoute(
 
                             builder: (context) =>
-                                ProductDetailPage(
-                                  product: p,
-                                ),
+                                ProductDetailPage(product: p),
                           ),
                         );
+
+                        setState(() {
+                          selectedIndex = 0;
+                        });
                       },
 
                       child: Stack(
@@ -128,10 +154,9 @@ class HomePage extends StatelessWidget {
 
                           Container(
 
-                            height: 120,
+                            width: double.infinity,
 
-                            padding:
-                            const EdgeInsets.all(10),
+                            padding: const EdgeInsets.all(10),
 
                             decoration: BoxDecoration(
 
@@ -143,45 +168,26 @@ class HomePage extends StatelessWidget {
 
                             child: Row(
 
-                              crossAxisAlignment:
-                              CrossAxisAlignment.center,
-
                               children: [
 
                                 // IMAGE
-                                SizedBox(
+                                ClipRRect(
 
-                                  width: 80,
-                                  height: 80,
+                                  borderRadius:
+                                  BorderRadius.circular(10),
 
-                                  child: ClipRRect(
+                                  child: Image.network(
 
-                                    borderRadius:
-                                    BorderRadius.circular(10),
+                                    p.image,
 
-                                    child: Image.network(
+                                    width: 90,
+                                    height: 90,
 
-                                      p.image,
-
-                                      fit: BoxFit.cover,
-
-                                      errorBuilder:
-                                          (
-                                          context,
-                                          error,
-                                          stackTrace,
-                                          ) {
-
-                                        return const Icon(
-                                          Icons.image,
-                                          size: 40,
-                                        );
-                                      },
-                                    ),
+                                    fit: BoxFit.cover,
                                   ),
                                 ),
 
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 15),
 
                                 // INFO
                                 Expanded(
@@ -205,10 +211,26 @@ class HomePage extends StatelessWidget {
                                         overflow:
                                         TextOverflow.ellipsis,
 
-                                        style:
-                                        const TextStyle(
+                                        style: const TextStyle(
 
-                                          fontSize: 16,
+                                          fontSize: 22,
+
+                                          fontWeight:
+                                          FontWeight.bold,
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 8),
+
+                                      Text(
+
+                                        "\$${p.price}",
+
+                                        style: const TextStyle(
+
+                                          color: Colors.red,
+
+                                          fontSize: 20,
 
                                           fontWeight:
                                           FontWeight.bold,
@@ -218,22 +240,10 @@ class HomePage extends StatelessWidget {
                                       const SizedBox(height: 5),
 
                                       Text(
-
-                                        "\$${p.price}",
-
-                                        style:
-                                        const TextStyle(
-
-                                          color: Colors.red,
-
-                                          fontSize: 15,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 5),
-
-                                      Text(
                                         "Discount: ${p.discountPercent}%",
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                        ),
                                       ),
 
                                       const SizedBox(height: 5),
@@ -243,18 +253,17 @@ class HomePage extends StatelessWidget {
                                         children: [
 
                                           const Icon(
-
                                             Icons.star,
-
                                             color: Colors.amber,
-
-                                            size: 18,
                                           ),
 
                                           const SizedBox(width: 5),
 
                                           Text(
                                             "${p.starNumber}",
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -265,51 +274,40 @@ class HomePage extends StatelessWidget {
                             ),
                           ),
 
-                          // RED DISCOUNT BADGE
+                          // RED DISCOUNT TAG
                           Positioned(
 
-                            top: 0,
                             right: 0,
+                            top: 0,
 
-                            child: FittedBox(
+                            child: Container(
 
-                              child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
 
-                                padding:
-                                const EdgeInsets.symmetric(
+                              decoration: const BoxDecoration(
 
-                                  horizontal: 6,
-                                  vertical: 3,
+                                color: Colors.red,
+
+                                borderRadius: BorderRadius.only(
+
+                                  topRight: Radius.circular(15),
+
+                                  bottomLeft: Radius.circular(15),
                                 ),
+                              ),
 
-                                decoration: const BoxDecoration(
+                              child: Text(
 
-                                  color: Colors.red,
+                                "-${p.discountPercent}%",
 
-                                  borderRadius:
-                                  BorderRadius.only(
+                                style: const TextStyle(
 
-                                    topRight:
-                                    Radius.circular(15),
+                                  color: Colors.white,
 
-                                    bottomLeft:
-                                    Radius.circular(15),
-                                  ),
-                                ),
-
-                                child: Text(
-
-                                  "-${p.discountPercent}%",
-
-                                  style: const TextStyle(
-
-                                    color: Colors.white,
-
-                                    fontWeight:
-                                    FontWeight.bold,
-
-                                    fontSize: 10,
-                                  ),
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
@@ -325,31 +323,35 @@ class HomePage extends StatelessWidget {
         ],
       ),
 
-      // MENU DƯỚI
+      // BOTTOM MENU
       bottomNavigationBar: BottomNavigationBar(
 
-        currentIndex: 0,
+        currentIndex: selectedIndex,
+
+        selectedItemColor: Colors.blue,
+
+        onTap: (index) {
+
+          setState(() {
+            selectedIndex = index;
+          });
+
+        },
 
         items: const [
 
           BottomNavigationBarItem(
-
             icon: Icon(Icons.home),
-
             label: "Home",
           ),
 
           BottomNavigationBarItem(
-
             icon: Icon(Icons.phone_android),
-
             label: "Product Detail",
           ),
 
           BottomNavigationBarItem(
-
             icon: Icon(Icons.shopping_cart),
-
             label: "Cart",
           ),
         ],
